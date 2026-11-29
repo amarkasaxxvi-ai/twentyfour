@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { DERIV_INSTRUMENTS, getInstrument, getTimeframeMeta } from '@/lib/instruments';
 import { Candle, detectLiquidityTargets } from '@/lib/math-utils';
 
@@ -15,6 +15,7 @@ export interface TickerInfo {
   low24: number;
   isLiveDeriv: boolean;
   exchangeOpen: boolean;
+  lastUpdated: number;
 }
 
 export interface OrderbookData {
@@ -27,36 +28,65 @@ export interface OrderbookData {
   bids: { price: number; volume: number; isWall: boolean }[];
 }
 
-interface RequestMeta {
-  type: 'chart' | 'watchlist';
+interface PendingRequest {
+  kind: 'chart' | 'watchlist';
   symbol: string;
   tfId: string;
 }
 
+const DERIV_WS_ENDPOINTS = [
+  'wss://ws.derivws.com/websockets/v3?app_id=1089',
+  'wss://ws.binaryws.com/websockets/v3?app_id=1089'
+];
+
 export function useDerivFeed(activeSymbol: string, activeTimeframe: string) {
   const [feedStatus, setFeedStatus] = useState<'connecting' | 'connected' | 'reconnecting'>('connecting');
+  const [lastError, setLastError] = useState<string | null>(null);
   const [tickers, setTickers] = useState<Record<string, TickerInfo>>({});
   const [candlesMap, setCandlesMap] = useState<Record<string, Candle[]>>({});
 
   const wsRef = useRef<WebSocket | null>(null);
-  const reqIdRef = useRef<number>(100);
-  const reqMapRef = useRef<Record<number, RequestMeta>>({});
-  const openMapRef = useRef<Record<string, boolean>>({});
-  const activeRef = useRef({ symbol: activeSymbol, tfId: activeTimeframe });
+  const endpointIndexRef = useRef<number>(0);
+  const reqCounterRef = useRef<number>(1000);
+  const reqRegistryRef = useRef<Record<number, PendingRequest>>({});
+  const activeChartSubIdRef = useRef<string | null>(null);
+  const queueTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const activeSelectionRef = useRef({ symbol: activeSymbol, tfId: activeTimeframe });
 
   useEffect(() => {
-    activeRef.current = { symbol: activeSymbol, tfId: activeTimeframe };
+    activeSelectionRef.current = { symbol: activeSymbol, tfId: activeTimeframe };
   }, [activeSymbol, activeTimeframe]);
 
-  const requestChartCandles = (ws: WebSocket, symbol: string, tfId: string) => {
-    if (ws.readyState !== WebSocket.OPEN) return;
-    const inst = getInstrument(symbol);
-    const tf = getTimeframeMeta(tfId);
-    const reqId = reqIdRef.current++;
-    reqMapRef.current[reqId] = { type: 'chart', symbol, tfId };
+  const clearScheduledTimers = useCallback(() => {
+    for (const timer of queueTimersRef.current) {
+      clearTimeout(timer);
+    }
+    queueTimersRef.current = [];
+  }, []);
 
-    ws.send(
-      JSON.stringify({
+  const transmit = useCallback((ws: WebSocket | null, payload: Record<string, unknown>) => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(payload));
+    }
+  }, []);
+
+  // Meminta 250 candle historis + live OHLC subscription tunggal untuk chart utama
+  const subscribeActiveChart = useCallback(
+    (ws: WebSocket | null, symbol: string, tfId: string) => {
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+
+      // Batalkan langganan chart sebelumnya agar tidak terjadi kebocoran stream
+      if (activeChartSubIdRef.current) {
+        transmit(ws, { forget: activeChartSubIdRef.current });
+        activeChartSubIdRef.current = null;
+      }
+
+      const inst = getInstrument(symbol);
+      const tf = getTimeframeMeta(tfId);
+      const reqId = reqCounterRef.current++;
+      reqRegistryRef.current[reqId] = { kind: 'chart', symbol, tfId };
+
+      transmit(ws, {
         ticks_history: inst.derivSymbol,
         adjust_start_time: 1,
         count: 250,
@@ -66,34 +96,46 @@ export function useDerivFeed(activeSymbol: string, activeTimeframe: string) {
         granularity: tf.granularity,
         subscribe: 1,
         req_id: reqId
-      })
-    );
-  };
+      });
+    },
+    [transmit]
+  );
 
   useEffect(() => {
-    let pingTimer: ReturnType<typeof setInterval> | null = null;
+    let mounted = true;
+    let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-    let isMounted = true;
 
-    const connect = () => {
-      if (!isMounted) return;
+    const establishConnection = () => {
+      if (!mounted) return;
+      clearScheduledTimers();
       setFeedStatus('connecting');
-      const ws = new WebSocket('wss://ws.derivws.com/websockets/v3?app_id=1089');
+
+      const endpoint = DERIV_WS_ENDPOINTS[endpointIndexRef.current % DERIV_WS_ENDPOINTS.length];
+      const ws = new WebSocket(endpoint);
       wsRef.current = ws;
 
       ws.onopen = () => {
-        if (!isMounted) return;
+        if (!mounted) return;
         setFeedStatus('connected');
+        setLastError(null);
 
-        ws.send(JSON.stringify({ active_symbols: 'brief', product_type: 'basic', req_id: 1 }));
+        // 1. Segera tarik 250 candle + live OHLC stream untuk chart yang sedang dibuka
+        subscribeActiveChart(ws, activeSelectionRef.current.symbol, activeSelectionRef.current.tfId);
 
-        for (const inst of DERIV_INSTRUMENTS) {
-          ws.send(JSON.stringify({ ticks: inst.derivSymbol, subscribe: 1 }));
+        // 2. Tarik data 2 candle harian terbaru (untuk harga terakhir & % perubahan) secara bertahap per 80ms
+        DERIV_INSTRUMENTS.forEach((inst, index) => {
+          const timer = setTimeout(() => {
+            if (!mounted || ws.readyState !== WebSocket.OPEN) return;
 
-          const reqId = reqIdRef.current++;
-          reqMapRef.current[reqId] = { type: 'watchlist', symbol: inst.symbol, tfId: '1D' };
-          ws.send(
-            JSON.stringify({
+            const reqId = reqCounterRef.current++;
+            reqRegistryRef.current[reqId] = {
+              kind: 'watchlist',
+              symbol: inst.symbol,
+              tfId: '1D'
+            };
+
+            transmit(ws, {
               ticks_history: inst.derivSymbol,
               adjust_start_time: 1,
               count: 2,
@@ -102,184 +144,251 @@ export function useDerivFeed(activeSymbol: string, activeTimeframe: string) {
               style: 'candles',
               granularity: 86400,
               req_id: reqId
-            })
-          );
-        }
+            });
 
-        requestChartCandles(ws, activeRef.current.symbol, activeRef.current.tfId);
+            // Khusus Crypto (24/7 aktif), aktifkan juga streaming tick per detik
+            if (inst.category === 'CRYPTO') {
+              transmit(ws, { ticks: inst.derivSymbol, subscribe: 1 });
+            }
+          }, 100 + index * 80);
 
-        pingTimer = setInterval(() => {
-          if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ ping: 1 }));
+          queueTimersRef.current.push(timer);
+        });
+
+        heartbeatTimer = setInterval(() => {
+          transmit(ws, { ping: 1 });
         }, 20000);
       };
 
       ws.onmessage = (event) => {
-        if (!isMounted) return;
+        if (!mounted) return;
         try {
           const data = JSON.parse(event.data);
 
-          if (data.msg_type === 'active_symbols' && Array.isArray(data.active_symbols)) {
-            const statusObj: Record<string, boolean> = {};
-            for (const item of data.active_symbols) {
-              const matched = DERIV_INSTRUMENTS.find((i) => i.derivSymbol === item.symbol);
-              if (matched) statusObj[matched.symbol] = Boolean(item.exchange_is_open);
+          if (data.error) {
+            if (data.error.code !== 'MarketIsClosed') {
+              setLastError(`${data.error.code}: ${data.error.message}`);
             }
-            openMapRef.current = statusObj;
+            return;
           }
 
-          if (data.msg_type === 'tick' && data.tick) {
-            const inst = DERIV_INSTRUMENTS.find((i) => i.derivSymbol === data.tick.symbol);
-            if (!inst) return;
-            const quote = Number(data.tick.quote);
-            const rounded = Number(quote.toFixed(inst.decimals));
-
-            setTickers((prev) => {
-              const old = prev[inst.symbol];
-              const open = old?.open || rounded;
-              const change = Number((rounded - open).toFixed(inst.decimals));
-              const changePct = open ? Number(((change / open) * 100).toFixed(2)) : 0;
-              return {
-                ...prev,
-                [inst.symbol]: {
-                  price: rounded,
-                  open,
-                  change,
-                  changePct,
-                  bid: Number(Number(data.tick.bid || quote).toFixed(inst.decimals)),
-                  ask: Number(Number(data.tick.ask || quote).toFixed(inst.decimals)),
-                  high24: old ? Math.max(old.high24, rounded) : rounded,
-                  low24: old ? Math.min(old.low24, rounded) : rounded,
-                  isLiveDeriv: true,
-                  exchangeOpen: true
-                }
-              };
-            });
-
-            if (inst.symbol === activeRef.current.symbol) {
-              const key = `${inst.symbol}_${activeRef.current.tfId}`;
-              setCandlesMap((prev) => {
-                const series = prev[key];
-                if (!series || series.length === 0) return prev;
-                const copy = [...series];
-                const last = { ...copy[copy.length - 1] };
-                last.close = rounded;
-                last.high = Math.max(last.high, rounded);
-                last.low = Math.min(last.low, rounded);
-                copy[copy.length - 1] = last;
-                return { ...prev, [key]: copy };
-              });
-            }
-          }
-
+          // A. Balasan Histori Candle (Berhasil 24/7 baik saat pasar buka maupun libur akhir pekan)
           if (data.msg_type === 'candles' && Array.isArray(data.candles)) {
-            const meta = reqMapRef.current[Number(data.req_id)];
+            const meta = reqRegistryRef.current[Number(data.req_id)];
             if (!meta || data.candles.length === 0) return;
-            const inst = getInstrument(meta.symbol);
 
-            const seen = new Set<number>();
-            const mapped: Candle[] = [];
-            for (const c of data.candles) {
-              const epochSec = Number(c.epoch);
-              if (seen.has(epochSec)) continue;
-              seen.add(epochSec);
-              mapped.push({
-                time: epochSec,
-                open: Number(c.open),
-                high: Number(c.high),
-                low: Number(c.low),
-                close: Number(c.close),
-                volume: Math.round((Math.abs(Number(c.high) - Number(c.low)) / Math.max(inst.pipSize, 1e-5)) * 30 + 100)
+            if (meta.kind === 'chart' && data.subscription?.id) {
+              activeChartSubIdRef.current = String(data.subscription.id);
+            }
+
+            const inst = getInstrument(meta.symbol);
+            const seenEpochs = new Set<number>();
+            const normalizedCandles: Candle[] = [];
+
+            for (const rawBar of data.candles) {
+              const epoch = Number(rawBar.epoch);
+              if (!Number.isFinite(epoch) || seenEpochs.has(epoch)) continue;
+              seenEpochs.add(epoch);
+
+              const open = Number(rawBar.open);
+              const high = Number(rawBar.high);
+              const low = Number(rawBar.low);
+              const close = Number(rawBar.close);
+
+              normalizedCandles.push({
+                time: epoch,
+                open,
+                high,
+                low,
+                close,
+                volume: Math.round((Math.abs(high - low) / Math.max(inst.pipSize, 1e-6)) * 30 + 110)
               });
             }
-            mapped.sort((a, b) => a.time - b.time);
 
-            const latestBar = mapped[mapped.length - 1];
-            const prevBar = mapped.length > 1 ? mapped[mapped.length - 2] : latestBar;
+            normalizedCandles.sort((a, b) => a.time - b.time);
+            if (normalizedCandles.length === 0) return;
 
-            if (meta.type === 'watchlist') {
-              const closePrice = Number(latestBar.close.toFixed(inst.decimals));
-              const refOpen = Number(prevBar.close.toFixed(inst.decimals));
-              const change = Number((closePrice - refOpen).toFixed(inst.decimals));
-              const changePct = refOpen ? Number(((change / refOpen) * 100).toFixed(2)) : 0;
+            const latest = normalizedCandles[normalizedCandles.length - 1];
+            const previous = normalizedCandles.length > 1 ? normalizedCandles[normalizedCandles.length - 2] : latest;
+
+            if (meta.kind === 'watchlist') {
+              const closePrice = Number(latest.close.toFixed(inst.decimals));
+              const refPrice = Number(previous.close.toFixed(inst.decimals));
+              const delta = Number((closePrice - refPrice).toFixed(inst.decimals));
+              const deltaPct = refPrice !== 0 ? Number(((delta / refPrice) * 100).toFixed(2)) : 0;
 
               setTickers((prev) => ({
                 ...prev,
                 [inst.symbol]: {
                   price: closePrice,
-                  open: refOpen,
-                  change,
-                  changePct,
-                  bid: Number((closePrice - inst.pipSize * 0.5).toFixed(inst.decimals)),
-                  ask: Number((closePrice + inst.pipSize * 0.5).toFixed(inst.decimals)),
-                  high24: Number(latestBar.high.toFixed(inst.decimals)),
-                  low24: Number(latestBar.low.toFixed(inst.decimals)),
+                  open: refPrice,
+                  change: delta,
+                  changePct: deltaPct,
+                  bid: Number((closePrice - inst.pipSize * 0.4).toFixed(inst.decimals)),
+                  ask: Number((closePrice + inst.pipSize * 0.4).toFixed(inst.decimals)),
+                  high24: Number(latest.high.toFixed(inst.decimals)),
+                  low24: Number(latest.low.toFixed(inst.decimals)),
                   isLiveDeriv: true,
-                  exchangeOpen: openMapRef.current[inst.symbol] ?? inst.category === 'CRYPTO'
+                  exchangeOpen: inst.category === 'CRYPTO',
+                  lastUpdated: Date.now()
                 }
               }));
-            } else if (meta.type === 'chart') {
+            } else if (meta.kind === 'chart') {
               setCandlesMap((prev) => ({
                 ...prev,
-                [`${meta.symbol}_${meta.tfId}`]: mapped
+                [`${meta.symbol}_${meta.tfId}`]: normalizedCandles
               }));
+
+              // Sinkronkan juga ticker utama dengan harga penutupan candle chart terbaru
+              const closePrice = Number(latest.close.toFixed(inst.decimals));
+              setTickers((prev) => {
+                const existing = prev[inst.symbol];
+                const refOpen = existing?.open || Number(latest.open.toFixed(inst.decimals));
+                const delta = Number((closePrice - refOpen).toFixed(inst.decimals));
+                const deltaPct = refOpen !== 0 ? Number(((delta / refOpen) * 100).toFixed(2)) : 0;
+                return {
+                  ...prev,
+                  [inst.symbol]: {
+                    price: closePrice,
+                    open: refOpen,
+                    change: delta,
+                    changePct: deltaPct,
+                    bid: Number((closePrice - inst.pipSize * 0.4).toFixed(inst.decimals)),
+                    ask: Number((closePrice + inst.pipSize * 0.4).toFixed(inst.decimals)),
+                    high24: existing ? Math.max(existing.high24, latest.high) : latest.high,
+                    low24: existing ? Math.min(existing.low24, latest.low) : latest.low,
+                    isLiveDeriv: true,
+                    exchangeOpen: existing?.exchangeOpen ?? inst.category === 'CRYPTO',
+                    lastUpdated: Date.now()
+                  }
+                };
+              });
             }
           }
 
+          // B. Streaming OHLC Real-Time untuk Chart Aktif
           if (data.msg_type === 'ohlc' && data.ohlc) {
             const inst = DERIV_INSTRUMENTS.find((i) => i.derivSymbol === data.ohlc.symbol);
-            if (!inst || inst.symbol !== activeRef.current.symbol) return;
-            const key = `${inst.symbol}_${activeRef.current.tfId}`;
-            const barTime = Number(data.ohlc.open_time);
-            const newBar: Candle = {
-              time: barTime,
-              open: Number(data.ohlc.open),
-              high: Number(data.ohlc.high),
-              low: Number(data.ohlc.low),
-              close: Number(data.ohlc.close),
-              volume: 200
-            };
+            if (!inst) return;
 
-            setCandlesMap((prev) => {
-              const series = prev[key];
-              if (!series || series.length === 0) return { ...prev, [key]: [newBar] };
-              const copy = [...series];
-              if (copy[copy.length - 1].time === barTime) {
-                copy[copy.length - 1] = newBar;
-              } else if (barTime > copy[copy.length - 1].time) {
-                copy.push(newBar);
-              }
-              return { ...prev, [key]: copy };
+            const closePrice = Number(Number(data.ohlc.close).toFixed(inst.decimals));
+            const openPrice = Number(Number(data.ohlc.open).toFixed(inst.decimals));
+            const highPrice = Number(Number(data.ohlc.high).toFixed(inst.decimals));
+            const lowPrice = Number(Number(data.ohlc.low).toFixed(inst.decimals));
+            const barEpoch = Number(data.ohlc.open_time);
+
+            if (inst.symbol === activeSelectionRef.current.symbol) {
+              const key = `${inst.symbol}_${activeSelectionRef.current.tfId}`;
+              const liveBar: Candle = {
+                time: barEpoch,
+                open: openPrice,
+                high: highPrice,
+                low: lowPrice,
+                close: closePrice,
+                volume: 240
+              };
+
+              setCandlesMap((prev) => {
+                const series = prev[key];
+                if (!series || series.length === 0) return { ...prev, [key]: [liveBar] };
+                const copy = [...series];
+                const lastIdx = copy.length - 1;
+                if (copy[lastIdx].time === barEpoch) {
+                  copy[lastIdx] = liveBar;
+                } else if (barEpoch > copy[lastIdx].time) {
+                  copy.push(liveBar);
+                }
+                return { ...prev, [key]: copy };
+              });
+            }
+
+            setTickers((prev) => {
+              const old = prev[inst.symbol];
+              const refOpen = old?.open || openPrice;
+              const delta = Number((closePrice - refOpen).toFixed(inst.decimals));
+              const deltaPct = refOpen !== 0 ? Number(((delta / refOpen) * 100).toFixed(2)) : 0;
+              return {
+                ...prev,
+                [inst.symbol]: {
+                  price: closePrice,
+                  open: refOpen,
+                  change: delta,
+                  changePct: deltaPct,
+                  bid: Number((closePrice - inst.pipSize * 0.4).toFixed(inst.decimals)),
+                  ask: Number((closePrice + inst.pipSize * 0.4).toFixed(inst.decimals)),
+                  high24: old ? Math.max(old.high24, highPrice) : highPrice,
+                  low24: old ? Math.min(old.low24, lowPrice) : lowPrice,
+                  isLiveDeriv: true,
+                  exchangeOpen: true,
+                  lastUpdated: Date.now()
+                }
+              };
+            });
+          }
+
+          // C. Streaming Tick Real-Time (Crypto 24/7)
+          if (data.msg_type === 'tick' && data.tick) {
+            const inst = DERIV_INSTRUMENTS.find((i) => i.derivSymbol === data.tick.symbol);
+            if (!inst) return;
+            const quote = Number(Number(data.tick.quote).toFixed(inst.decimals));
+
+            setTickers((prev) => {
+              const old = prev[inst.symbol];
+              const refOpen = old?.open || quote;
+              const delta = Number((quote - refOpen).toFixed(inst.decimals));
+              const deltaPct = refOpen !== 0 ? Number(((delta / refOpen) * 100).toFixed(2)) : 0;
+              return {
+                ...prev,
+                [inst.symbol]: {
+                  price: quote,
+                  open: refOpen,
+                  change: delta,
+                  changePct: deltaPct,
+                  bid: Number(Number(data.tick.bid || quote).toFixed(inst.decimals)),
+                  ask: Number(Number(data.tick.ask || quote).toFixed(inst.decimals)),
+                  high24: old ? Math.max(old.high24, quote) : quote,
+                  low24: old ? Math.min(old.low24, quote) : quote,
+                  isLiveDeriv: true,
+                  exchangeOpen: true,
+                  lastUpdated: Date.now()
+                }
+              };
             });
           }
         } catch {
-          // Ignore malformed frame
+          // Abaikan frame non-JSON
         }
+      };
+
+      ws.onerror = () => {
+        ws.close();
       };
 
       ws.onclose = () => {
-        if (pingTimer) clearInterval(pingTimer);
-        if (isMounted) {
+        clearScheduledTimers();
+        if (heartbeatTimer) clearInterval(heartbeatTimer);
+        if (mounted) {
+          endpointIndexRef.current += 1;
           setFeedStatus('reconnecting');
-          reconnectTimer = setTimeout(connect, 2500);
+          reconnectTimer = setTimeout(establishConnection, 1800);
         }
       };
     };
 
-    connect();
+    establishConnection();
+
     return () => {
-      isMounted = false;
-      if (pingTimer) clearInterval(pingTimer);
+      mounted = false;
+      clearScheduledTimers();
+      if (heartbeatTimer) clearInterval(heartbeatTimer);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       wsRef.current?.close();
     };
-  }, []);
+  }, [clearScheduledTimers, subscribeActiveChart, transmit]);
 
   useEffect(() => {
-    const ws = wsRef.current;
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      requestChartCandles(ws, activeSymbol, activeTimeframe);
-    }
-  }, [activeSymbol, activeTimeframe]);
+    subscribeActiveChart(wsRef.current, activeSymbol, activeTimeframe);
+  }, [activeSymbol, activeTimeframe, subscribeActiveChart]);
 
   const activeCandles = candlesMap[`${activeSymbol}_${activeTimeframe}`] || [];
   const activeTicker = tickers[activeSymbol];
@@ -316,5 +425,5 @@ export function useDerivFeed(activeSymbol: string, activeTimeframe: string) {
     bids
   };
 
-  return { feedStatus, tickers, candlesMap, orderbook };
+  return { feedStatus, lastError, tickers, candlesMap, orderbook };
 }
