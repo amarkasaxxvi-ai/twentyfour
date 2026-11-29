@@ -27,14 +27,20 @@ export interface OrderbookData {
   bids: { price: number; volume: number; isWall: boolean }[];
 }
 
+interface RequestMeta {
+  type: 'chart' | 'watchlist';
+  symbol: string;
+  tfId: string;
+}
+
 export function useDerivFeed(activeSymbol: string, activeTimeframe: string) {
   const [feedStatus, setFeedStatus] = useState<'connecting' | 'connected' | 'reconnecting'>('connecting');
   const [tickers, setTickers] = useState<Record<string, TickerInfo>>({});
   const [candlesMap, setCandlesMap] = useState<Record<string, Candle[]>>({});
 
   const wsRef = useRef<WebSocket | null>(null);
-  const reqIdRef = useRef(100);
-  const reqMapRef = useRef>(new Map());
+  const reqIdRef = useRef<number>(100);
+  const reqMapRef = useRef<Record<number, RequestMeta>>({});
   const openMapRef = useRef<Record<string, boolean>>({});
   const activeRef = useRef({ symbol: activeSymbol, tfId: activeTimeframe });
 
@@ -47,7 +53,7 @@ export function useDerivFeed(activeSymbol: string, activeTimeframe: string) {
     const inst = getInstrument(symbol);
     const tf = getTimeframeMeta(tfId);
     const reqId = reqIdRef.current++;
-    reqMapRef.current.set(reqId, { type: 'chart', symbol, tfId });
+    reqMapRef.current[reqId] = { type: 'chart', symbol, tfId };
 
     ws.send(
       JSON.stringify({
@@ -85,7 +91,7 @@ export function useDerivFeed(activeSymbol: string, activeTimeframe: string) {
           ws.send(JSON.stringify({ ticks: inst.derivSymbol, subscribe: 1 }));
 
           const reqId = reqIdRef.current++;
-          reqMapRef.current.set(reqId, { type: 'watchlist', symbol: inst.symbol, tfId: '1D' });
+          reqMapRef.current[reqId] = { type: 'watchlist', symbol: inst.symbol, tfId: '1D' };
           ws.send(
             JSON.stringify({
               ticks_history: inst.derivSymbol,
@@ -166,7 +172,7 @@ export function useDerivFeed(activeSymbol: string, activeTimeframe: string) {
           }
 
           if (data.msg_type === 'candles' && Array.isArray(data.candles)) {
-            const meta = reqMapRef.current.get(data.req_id);
+            const meta = reqMapRef.current[Number(data.req_id)];
             if (!meta || data.candles.length === 0) return;
             const inst = getInstrument(meta.symbol);
 
