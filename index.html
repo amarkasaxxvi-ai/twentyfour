@@ -297,7 +297,7 @@
           </div>
 
           <!-- Quant Telemetry Strip -->
-          <div class="grid grid-cols-3 gap-2 font-mono text-[11px] tabular-nums">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-[11px] tabular-nums">
             <div class="p-2.5 rounded-xl bento-sub">
               <span class="text-[10px] text-slate-500 block">Z-SCORE</span>
               <strong id="vZScore" class="text-slate-100">--</strong>
@@ -307,9 +307,26 @@
               <strong id="vEntropy" class="text-slate-100">--</strong>
             </div>
             <div class="p-2.5 rounded-xl bento-sub">
+              <span class="text-[10px] text-slate-500 block">CONFLICT IDX</span>
+              <strong id="vConflict" class="text-amber-300">--</strong>
+            </div>
+            <div class="p-2.5 rounded-xl bento-sub">
               <span class="text-[10px] text-slate-500 block">INVALIDATION</span>
               <strong id="vInvalidation" class="text-rose-300">--</strong>
             </div>
+          </div>
+
+          <!-- Dialectical Conflict & IF-THEN Execution Playbook -->
+          <div class="p-3.5 rounded-xl bento-sub space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-mono font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+                <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+                <span>Matriks Dialektika & Skenario IF-THEN</span>
+              </span>
+              <span id="vAsymBadge" class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">--</span>
+            </div>
+            <div id="vCausalBreakdown" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-mono text-[10px]"></div>
+            <div id="vPlaybook" class="space-y-1.5 text-[11px] font-mono pt-1 border-t border-white/[0.06]"></div>
           </div>
 
           <!-- Multi-Source Reason -->
@@ -452,7 +469,18 @@
       { id: "adp-dec02", datetime: "2026-12-02 20:15", displayDate: "02 DES · 20:15", ccy: "USD", title: "ADP Nonfarm Employment Change (Nov)", impact: "HIGH", status: "RELEASED", unit: "K", prev: 67, forecast: 80, actual: 76, history: [98, 44, 38, 90, 67, 76], historyLabels: ["Jun", "Jul", "Agu", "Sep", "Okt", "Aktual"], leadingScore: -0.25, taylorGap: 0.40, consensusDispersion: 0.52, defaultFlowImbalance: 0.52, splitSubcomponents: true, higherIsBullishCcy: true, invalidationOffset: -15, contextNote: "Sektor jasa +73K (edukasi/kesehatan +40K, leisure +18K), namun manufaktur -5K & jasa profesional -5K." },
       { id: "ism-svc-dec03", datetime: "2026-12-03 22:00", displayDate: "03 DES · 22:00", ccy: "USD", title: "ISM Services (Non-Manufacturing) PMI (Nov)", impact: "HIGH", status: "RELEASED", unit: "", prev: 54.5, forecast: 54.6, actual: 55.8, history: [55.1, 55.4, 54.9, 54.5, 55.8], historyLabels: ["Jul", "Agu", "Sep", "Okt", "Aktual"], leadingScore: 0.88, taylorGap: 0.82, consensusDispersion: 0.20, defaultFlowImbalance: 0.86, splitSubcomponents: false, higherIsBullishCcy: true, invalidationOffset: -1.1, contextNote: "Pertumbuhan sektor jasa tertinggi dalam 9 bulan! New Orders melonjak ke 61.9 & Business Activity 59.4." },
       { id: "eur-retail-dec04", datetime: "2026-12-04 17:00", displayDate: "04 DES · 17:00", ccy: "EUR", title: "Eurozone Retail Sales m/m (Oct)", impact: "MEDIUM", status: "PENDING", unit: "%", prev: 0.2, forecast: 0.3, actual: null, history: [0.1, -0.2, 0.3, 0.1, 0.2], historyLabels: ["Jun", "Jul", "Agu", "Sep", "Okt(P)"], leadingScore: -0.68, taylorGap: -0.62, consensusDispersion: 0.26, defaultFlowImbalance: 0.76, splitSubcomponents: false, higherIsBullishCcy: true, invalidationOffset: 0.25, contextNote: "Tekanan biaya energi Eropa & perlambatan ritel Jerman menekan daya beli konsumen kawasan Euro." },
-      { id: "us-nfp-dec04", datetime: "2026-12-04 20:30", displayDate: "04 DES · 20:30", ccy: "USD", title: "Nonfarm Payrolls (Nov 2026)", impact: "HIGH", status: "PENDING", unit: "K", prev: 165, forecast: 92, actual: null, history: [178, 115, 172, 57, -23, 162, 60, 165], historyLabels: ["Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt"], leadingScore: 0.78, taylorGap: 0.88, consensusDispersion: 0.19, defaultFlowImbalance: 0.85, splitSubcomponents: false, higherIsBullishCcy: true, invalidationOffset: -24, contextNote: "Rilis terakhir sebelum FOMC 9 Des (peluang hike +25bps 95%). ISM Services melonjak ke 55.8 (New Orders 61.9) & Initial Claims turun tajam, mengunci NFP di atas konsensus 92K." },
+      { id: "us-nfp-dec04", datetime: "2026-12-04 20:30", displayDate: "04 DES · 20:30", ccy: "USD", title: "Nonfarm Payrolls (Nov 2026)", impact: "HIGH", status: "PENDING", unit: "K", prev: 165, forecast: 92, actual: null, history: [178, 115, 172, 57, -23, 162, 60, 165], historyLabels: ["Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt"], leadingScore: 0.24, taylorGap: 0.88, consensusDispersion: 0.42, defaultFlowImbalance: 0.61, splitSubcomponents: true, pricedInCrowding: 0.85, higherIsBullishCcy: true, invalidationOffset: -14, causalSignals: [
+        { label: "ISM Services (55.8 vs 54.6)", val: 0.82, w: 0.24 },
+        { label: "Initial Claims (Turun Kuat)", val: 0.65, w: 0.18 },
+        { label: "ISM Mfg (55.4 vs 55.0)", val: 0.45, w: 0.14 },
+        { label: "ADP Payrolls (76K vs 80K, Okt 67K)", val: -0.45, w: 0.18 },
+        { label: "ISM Services Emp (48.9 Contraction)", val: -0.62, w: 0.14 },
+        { label: "JOLTS Openings (3.30M vs 7.44M)", val: -0.78, w: 0.12 }
+      ], playbook: [
+        { cond: "NFP > 110K & Unemp ≤ 4.1%", act: "XXX/USD SELL · USD/XXX BUY (Lanjut Tren)", tone: "emerald" },
+        { cond: "NFP 80K–110K (Mixed / Unemp 4.2%)", act: "SPIKE 2 ARAH ±20 PIPS · Tunggu Candle M15", tone: "amber" },
+        { cond: "NFP < 80K atau Unemp ≥ 4.2%", act: "ASIMETRIS: XXX/USD BUY (Repricing DXY 105.00)", tone: "rose" }
+      ], contextNote: "Terjadi benturan dialektika nyata: ISM Services (55.8) & Claims menopang NFP, tetapi ADP (76K), ISM Employment (48.9), dan JOLTS (3.30M) menandakan pendinginan tenaga kerja + DXY sudah jenuh beli di 105.00 (95% FOMC priced-in)." },
       { id: "us-unemp-dec04", datetime: "2026-12-04 20:30", displayDate: "04 DES · 20:30", ccy: "USD", title: "Unemployment Rate (Nov 2026)", impact: "HIGH", status: "PENDING", unit: "%", prev: 4.1, forecast: 4.1, actual: null, history: [4.0, 4.0, 4.1, 4.2, 4.2, 4.1, 4.1], historyLabels: ["Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov(F)"], leadingScore: 0.28, taylorGap: 0.70, consensusDispersion: 0.68, defaultFlowImbalance: 0.54, splitSubcomponents: true, higherIsBullishCcy: false, invalidationOffset: -0.2, contextNote: "Angka unrounded Oktober adalah 4.14%. Risiko pembulatan ke 4.2% menciptakan potensi SPIKE dua arah sebelum USD kembali menguat." },
       { id: "us-ahe-dec04", datetime: "2026-12-04 20:30", displayDate: "04 DES · 20:30", ccy: "USD", title: "Average Hourly Earnings m/m (Nov)", impact: "HIGH", status: "PENDING", unit: "%", prev: 0.4, forecast: 0.3, actual: null, history: [0.2, 0.3, 0.2, 0.3, 0.3, 0.4], historyLabels: ["Jun", "Jul", "Agu", "Sep", "Okt", "Nov(F)"], leadingScore: 0.74, taylorGap: 0.84, consensusDispersion: 0.22, defaultFlowImbalance: 0.81, splitSubcomponents: false, higherIsBullishCcy: true, invalidationOffset: -0.1, contextNote: "Pertumbuhan upah tahunan ADP tetap solid di 4.8% (job-changers) & 3.3% base pay, menjaga tekanan upah tetap lengket." },
       { id: "cad-emp-dec04", datetime: "2026-12-04 20:30", displayDate: "04 DES · 20:30", ccy: "CAD", title: "CAD Employment Change (Nov)", impact: "HIGH", status: "PENDING", unit: "K", prev: 14.5, forecast: 25.0, actual: null, history: [12.0, 28.4, -4.5, 19.2, 14.5], historyLabels: ["Jul", "Agu", "Sep", "Okt", "Nov(F)"], leadingScore: -0.32, taylorGap: -0.24, consensusDispersion: 0.64, defaultFlowImbalance: 0.48, splitSubcomponents: true, higherIsBullishCcy: true, invalidationOffset: 12.0, contextNote: "Rilis bersamaan dengan US NFP pada 20:30 WIB menciptakan korelasi silang & liquidity sweep pada USD/CAD." },
@@ -478,15 +506,26 @@
         ? overrides.flowW
         : ev.defaultFlowImbalance;
 
+      // Compute Dialectical Conflict Index from causalSignals if present
+      const signals = ev.causalSignals || [
+        { label: "Primary Leading Composite", val: ev.leadingScore, w: 0.65 },
+        { label: "Policy & Rate Expectation", val: ev.taylorGap, w: 0.35 }
+      ];
+      const netLeading = signals.reduce((acc, sig) => acc + sig.w * sig.val, 0);
+      const absLeading = signals.reduce((acc, sig) => acc + sig.w * Math.abs(sig.val), 0) || 1;
+      const conflictIndex = Math.min(1, Math.max(0, 1 - (Math.abs(netLeading) / absLeading)));
+      const crowding = ev.pricedInCrowding ?? (ev.splitSubcomponents ? 0.65 : 0.35);
+
       const n = ev.history.length;
       const mean = ev.history.reduce((a, b) => a + b, 0) / n;
       const variance = ev.history.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / Math.max(1, n - 1);
       const stdDev = Math.max(Math.sqrt(variance), ev.unit === "%" ? 0.08 : (ev.unit === "K" ? 18 : 0.4));
 
-      // Layer 1: Kalman + Leading Impulse
+      // Layer 1: Kalman + Net Causal Impulse (penalized by Dialectical Conflict)
       const kalmanGain = 0.65;
-      const priorEst = ev.forecast + (mean - ev.forecast) * 0.16;
-      const causalImpulse = ev.leadingScore * stdDev * 0.52 * macroW;
+      const priorEst = ev.forecast + (mean - ev.forecast) * 0.14;
+      const effectiveLead = ev.causalSignals ? netLeading : ev.leadingScore;
+      const causalImpulse = effectiveLead * stdDev * 0.52 * macroW;
       const hawkishDrift = (ev.ccy === "USD" ? 1 : -0.35) * ev.taylorGap * stdDev * 0.15 * hawkW;
 
       let predictedRaw = ev.status === "RELEASED" && ev.actual !== null
@@ -508,8 +547,9 @@
       const policyGapBps = Math.round((taylorImpliedRate - 3.875) * 100);
       const theoryScore = Math.min(99, Math.round(68 + Math.abs(ev.taylorGap) * 28 * hawkW));
 
-      // Shannon Entropy
-      const pAligned = Math.min(0.97, Math.max(0.03, 0.5 + (1 - ev.consensusDispersion) * 0.45));
+      // Shannon Entropy (modulated by Dialectical Conflict Index)
+      const effDispersion = Math.min(0.92, Math.max(0.10, ev.consensusDispersion + conflictIndex * 0.42));
+      const pAligned = Math.min(0.97, Math.max(0.51, 0.5 + (1 - effDispersion) * 0.46));
       const shannonEntropy = -(pAligned * Math.log2(pAligned) + (1 - pAligned) * Math.log2(1 - pAligned));
       const kineticMomentum = Number((Math.abs(zScore) * flowImbalance * 1.65).toFixed(3));
       const hookeRestoring = Number((-0.38 * ((predictedVal - mean) / stdDev)).toFixed(3));
@@ -526,32 +566,39 @@
       const dirSign = usdBullish ? 1 : -1;
       const ccySign = ev.ccy === "USD" ? 1 : -1;
       const models = [
-        { name: "1. Kalman State", aligned: Math.sign((predictedVal - ev.forecast) * ccySign * (ev.higherIsBullishCcy ? 1 : -1) || ev.leadingScore * ccySign) === dirSign },
-        { name: "2. ISM Causal", aligned: Math.sign(ev.leadingScore * ccySign) === dirSign },
-        { name: "3. ADP/Claims", aligned: !ev.splitSubcomponents || Math.abs(ev.leadingScore) > 0.5 },
+        { name: "1. Kalman State", aligned: Math.sign((predictedVal - ev.forecast) * ccySign * (ev.higherIsBullishCcy ? 1 : -1) || effectiveLead * ccySign) === dirSign },
+        { name: "2. ISM/Headline", aligned: Math.sign(effectiveLead * ccySign) === dirSign },
+        { name: "3. ADP/JOLTS", aligned: conflictIndex < 0.40 },
         { name: "4. Bayesian Post", aligned: (bayesProb >= 0.5 ? 1 : -1) * ccySign * (ev.higherIsBullishCcy ? 1 : -1) === dirSign },
-        { name: "5. Quant Z-Score", aligned: Math.abs(zScore) >= 0.20 || Math.abs(ev.leadingScore) >= 0.65 },
+        { name: "5. Quant Z-Score", aligned: Math.abs(zScore) >= 0.22 },
         { name: "6. Taylor Rule", aligned: (ev.taylorGap >= 0 ? 1 : -1) === dirSign || ev.ccy !== "USD" },
         { name: "7. UIP Carry", aligned: Math.sign(ev.taylorGap) !== 0 },
-        { name: "8. ICT Liquidity", aligned: flowImbalance >= 0.60 },
+        { name: "8. ICT Liquidity", aligned: flowImbalance >= 0.60 && crowding < 0.80 },
         { name: "9. COT / CVD", aligned: flowImbalance >= 0.62 },
-        { name: "10. Econophysics", aligned: kineticMomentum >= 0.25 },
+        { name: "10. Econophysics", aligned: kineticMomentum >= 0.22 },
         { name: "11. Shannon Info", aligned: shannonEntropy < 0.78 },
-        { name: "12. Popper Lock", aligned: !ev.splitSubcomponents }
+        { name: "12. Popper Lock", aligned: !ev.splitSubcomponents && conflictIndex < 0.45 }
       ];
 
       const alignedCount = models.filter(m => m.aligned).length;
       const agreementRatio = alignedCount / models.length;
 
-      // Real mathematical confluence score: 70% Ensemble Agreement + 15% Info Certainty + 15% Orderflow Depth
-      const rawConf = (agreementRatio * 72) + ((1 - shannonEntropy) * 15) + (flowImbalance * 14.5);
-      const confidence = Math.min(99.6, Math.max(74.2, Number(rawConf.toFixed(1))));
+      // Real mathematical confluence score penalized by Dialectical Conflict & Crowded Risk
+      const rawConf = (agreementRatio * 74) + ((1 - shannonEntropy) * 16) + (flowImbalance * 14) - (conflictIndex * 10);
+      const confidence = Math.min(99.6, Math.max(64.0, Number(rawConf.toFixed(1))));
 
       const isInstantNoSpike =
         alignedCount >= 10 &&
+        conflictIndex < 0.38 &&
         shannonEntropy < 0.78 &&
         flowImbalance >= 0.65 &&
         !ev.splitSubcomponents;
+
+      const defaultPlaybook = ev.playbook || [
+        { cond: `Aktual > ${ev.forecast}${ev.unit}`, act: ev.higherIsBullishCcy ? `${ev.ccy} Bullish Continuation` : `${ev.ccy} Bearish Continuation`, tone: "emerald" },
+        { cond: `Aktual ≈ ${ev.forecast}${ev.unit} (In-Line)`, act: "Volatilitas Awal · Ikuti Bias Taylor/FOMC", tone: "amber" },
+        { cond: `Tembus ${fmtVal(invalidationLevel)}`, act: "INVALIDASI POPPER · Balikkan Bias", tone: "rose" }
+      ];
 
       const execMode = isInstantNoSpike ? "INSTANT NO SPIKE" : "SPIKE / LIQUIDITY SWEEP";
       const xxxUsdAction = usdBullish ? "SELL" : "BUY";
@@ -584,6 +631,7 @@
         bayesProb, stdDev, mean, taylorImpliedRate, policyGapBps, shannonEntropy,
         kineticMomentum, hookeRestoring, flowImbalance, invalidationLevel: fmtVal(invalidationLevel),
         usdBullish, xxxUsdAction, usdXxxAction, execMode, isInstantNoSpike, confidence,
+        conflictIndex, crowding, signals, playbook: defaultPlaybook,
         models, alignedCount, layerScores, reasonParagraphs
       };
     }
@@ -772,7 +820,33 @@
 
       document.getElementById("vZScore").textContent = `${res.zScore >= 0 ? "+" : ""}${res.zScore.toFixed(2)}σ`;
       document.getElementById("vEntropy").textContent = `${res.shannonEntropy.toFixed(3)} bit`;
+      document.getElementById("vConflict").textContent = `${(res.conflictIndex * 100).toFixed(0)}%`;
       document.getElementById("vInvalidation").textContent = res.invalidationLevel;
+
+      const asymBadge = document.getElementById("vAsymBadge");
+      if (res.crowding >= 0.75) {
+        asymBadge.textContent = "CROWDED USD · ASYMMETRIC DOWNSIDE";
+        asymBadge.className = "px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30";
+      } else {
+        asymBadge.textContent = "BALANCED SKEW";
+        asymBadge.className = "px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30";
+      }
+
+      document.getElementById("vCausalBreakdown").innerHTML = res.signals.map(sg => {
+        const bull = sg.val >= 0;
+        return `<div class="px-2 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.06] flex items-center justify-between gap-1">
+          <span class="text-slate-300 truncate">${sg.label}</span>
+          <span class="${bull ? "text-emerald-400" : "text-rose-400"} font-bold shrink-0">${bull ? "+" : ""}${sg.val.toFixed(2)}</span>
+        </div>`;
+      }).join("");
+
+      document.getElementById("vPlaybook").innerHTML = res.playbook.map(pb => {
+        const col = pb.tone === "emerald" ? "text-emerald-300" : (pb.tone === "amber" ? "text-amber-300" : "text-rose-300");
+        return `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 py-1">
+          <span class="text-slate-400">IF <strong class="text-slate-200">${pb.cond}</strong></span>
+          <span class="${col} font-semibold">&rarr; ${pb.act}</span>
+        </div>`;
+      }).join("");
       document.getElementById("vReason").innerHTML = res.reasonParagraphs.map(p => `<p>${p}</p>`).join("");
 
       // 12-Model Ensemble Grid
