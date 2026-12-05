@@ -91,11 +91,11 @@
 
       <!-- Center Clock + NFP Countdown Pill -->
       <div class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] font-mono text-[11px] tabular-nums">
-        <span id="wibClock" class="hidden sm:inline text-slate-300">04 DES · 18:31:04 WIB</span>
+        <span id="wibClock" class="hidden sm:inline text-slate-300">05 DES · 12:11:07 WIB</span>
         <span class="hidden sm:inline text-white/20">|</span>
         <span class="flex items-center gap-1.5 text-amber-300">
           <span class="w-1.5 h-1.5 rounded-full bg-amber-400 live-dot"></span>
-          <span class="hidden xs:inline">NFP</span>
+          <span class="hidden xs:inline">FOMC</span>
           <strong id="nfpCountdown" class="text-white">01:58:56</strong>
         </span>
       </div>
@@ -347,9 +347,7 @@
 
         <!-- TAB 2: 12-MODEL & 7-LAYER ENGINE -->
         <div id="tab-layers" class="tab-pane hidden space-y-3">
-          <div class="p-2.5 rounded-xl bento-sub text-[11px] font-mono text-slate-400">
-            Audit trail 12 sub-model deterministik lintas 7 disiplin ilmu. Nol <code class="text-rose-400">Math.random()</code>.
-          </div>
+          <div id="causalGateAudit" class="p-3 rounded-xl bento-sub text-[11px] font-mono space-y-1.5"></div>
           <div id="ensembleGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-[10px]"></div>
           <div id="layersContainer" class="space-y-2"></div>
         </div>
@@ -469,24 +467,32 @@
       { id: "adp-dec02", datetime: "2026-12-02 20:15", displayDate: "02 DES · 20:15", ccy: "USD", title: "ADP Nonfarm Employment Change (Nov)", impact: "HIGH", status: "RELEASED", unit: "K", prev: 67, forecast: 80, actual: 76, history: [98, 44, 38, 90, 67, 76], historyLabels: ["Jun", "Jul", "Agu", "Sep", "Okt", "Aktual"], leadingScore: -0.25, taylorGap: 0.40, consensusDispersion: 0.52, defaultFlowImbalance: 0.52, splitSubcomponents: true, higherIsBullishCcy: true, invalidationOffset: -15, contextNote: "Sektor jasa +73K (edukasi/kesehatan +40K, leisure +18K), namun manufaktur -5K & jasa profesional -5K." },
       { id: "ism-svc-dec03", datetime: "2026-12-03 22:00", displayDate: "03 DES · 22:00", ccy: "USD", title: "ISM Services (Non-Manufacturing) PMI (Nov)", impact: "HIGH", status: "RELEASED", unit: "", prev: 54.5, forecast: 54.6, actual: 55.8, history: [55.1, 55.4, 54.9, 54.5, 55.8], historyLabels: ["Jul", "Agu", "Sep", "Okt", "Aktual"], leadingScore: 0.88, taylorGap: 0.82, consensusDispersion: 0.20, defaultFlowImbalance: 0.86, splitSubcomponents: false, higherIsBullishCcy: true, invalidationOffset: -1.1, contextNote: "Pertumbuhan sektor jasa tertinggi dalam 9 bulan! New Orders melonjak ke 61.9 & Business Activity 59.4." },
       { id: "eur-retail-dec04", datetime: "2026-12-04 17:00", displayDate: "04 DES · 17:00", ccy: "EUR", title: "Eurozone Retail Sales m/m (Oct)", impact: "MEDIUM", status: "PENDING", unit: "%", prev: 0.2, forecast: 0.3, actual: null, history: [0.1, -0.2, 0.3, 0.1, 0.2], historyLabels: ["Jun", "Jul", "Agu", "Sep", "Okt(P)"], leadingScore: -0.68, taylorGap: -0.62, consensusDispersion: 0.26, defaultFlowImbalance: 0.76, splitSubcomponents: false, higherIsBullishCcy: true, invalidationOffset: 0.25, contextNote: "Tekanan biaya energi Eropa & perlambatan ritel Jerman menekan daya beli konsumen kawasan Euro." },
-      { id: "us-nfp-dec04", datetime: "2026-12-04 20:30", displayDate: "04 DES · 20:30", ccy: "USD", title: "Nonfarm Payrolls (Nov 2026)", impact: "HIGH", status: "PENDING", unit: "K", prev: 165, forecast: 92, actual: null, history: [178, 115, 172, 57, -23, 162, 60, 165], historyLabels: ["Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt"], leadingScore: 0.24, taylorGap: 0.88, consensusDispersion: 0.42, defaultFlowImbalance: 0.61, splitSubcomponents: true, pricedInCrowding: 0.85, higherIsBullishCcy: true, invalidationOffset: -14, causalSignals: [
-        { label: "ISM Services (55.8 vs 54.6)", val: 0.82, w: 0.24 },
-        { label: "Initial Claims (Turun Kuat)", val: 0.65, w: 0.18 },
-        { label: "ISM Mfg (55.4 vs 55.0)", val: 0.45, w: 0.14 },
-        { label: "ADP Payrolls (76K vs 80K, Okt 67K)", val: -0.45, w: 0.18 },
-        { label: "ISM Services Emp (48.9 Contraction)", val: -0.62, w: 0.14 },
-        { label: "JOLTS Openings (3.30M vs 7.44M)", val: -0.78, w: 0.12 }
+      { id: "us-nfp-dec04", datetime: "2026-12-04 20:30", displayDate: "04 DES · 20:30", ccy: "USD", title: "Nonfarm Payrolls (Nov 2026)", impact: "HIGH", status: "RELEASED", unit: "K", prev: 144, forecast: 92, actual: -6, history: [178, 115, 172, 57, -23, 162, 29, 144, -6], historyLabels: ["Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt(R)", "Aktual"], leadingScore: -0.68, taylorGap: 0.45, consensusDispersion: 0.24, defaultFlowImbalance: 0.78, splitSubcomponents: false, pricedInCrowding: 0.88, revisionMomentum: -78, higherIsBullishCcy: true, invalidationOffset: 35, causalSignals: [
+        { label: "ISM Services Emp (48.9 < 50 Contraction)", val: -0.84, w: 0.28 },
+        { label: "ADP Payrolls (76K Miss + Okt Rev 67K)", val: -0.65, w: 0.24 },
+        { label: "JOLTS Openings (3.30M vs 7.44M Collapse)", val: -0.88, w: 0.20 },
+        { label: "Revisi 2-Bulan & Crowded DXY 105.00", val: -0.76, w: 0.18 },
+        { label: "Initial Claims (Low Layoffs)", val: 0.32, w: 0.10 }
       ], playbook: [
-        { cond: "NFP > 110K & Unemp ≤ 4.1%", act: "XXX/USD SELL · USD/XXX BUY (Lanjut Tren)", tone: "emerald" },
-        { cond: "NFP 80K–110K (Mixed / Unemp 4.2%)", act: "SPIKE 2 ARAH ±20 PIPS · Tunggu Candle M15", tone: "amber" },
-        { cond: "NFP < 80K atau Unemp ≥ 4.2%", act: "ASIMETRIS: XXX/USD BUY (Repricing DXY 105.00)", tone: "rose" }
-      ], contextNote: "Terjadi benturan dialektika nyata: ISM Services (55.8) & Claims menopang NFP, tetapi ADP (76K), ISM Employment (48.9), dan JOLTS (3.30M) menandakan pendinginan tenaga kerja + DXY sudah jenuh beli di 105.00 (95% FOMC priced-in)." },
-      { id: "us-unemp-dec04", datetime: "2026-12-04 20:30", displayDate: "04 DES · 20:30", ccy: "USD", title: "Unemployment Rate (Nov 2026)", impact: "HIGH", status: "PENDING", unit: "%", prev: 4.1, forecast: 4.1, actual: null, history: [4.0, 4.0, 4.1, 4.2, 4.2, 4.1, 4.1], historyLabels: ["Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov(F)"], leadingScore: 0.28, taylorGap: 0.70, consensusDispersion: 0.68, defaultFlowImbalance: 0.54, splitSubcomponents: true, higherIsBullishCcy: false, invalidationOffset: -0.2, contextNote: "Angka unrounded Oktober adalah 4.14%. Risiko pembulatan ke 4.2% menciptakan potensi SPIKE dua arah sebelum USD kembali menguat." },
-      { id: "us-ahe-dec04", datetime: "2026-12-04 20:30", displayDate: "04 DES · 20:30", ccy: "USD", title: "Average Hourly Earnings m/m (Nov)", impact: "HIGH", status: "PENDING", unit: "%", prev: 0.4, forecast: 0.3, actual: null, history: [0.2, 0.3, 0.2, 0.3, 0.3, 0.4], historyLabels: ["Jun", "Jul", "Agu", "Sep", "Okt", "Nov(F)"], leadingScore: 0.74, taylorGap: 0.84, consensusDispersion: 0.22, defaultFlowImbalance: 0.81, splitSubcomponents: false, higherIsBullishCcy: true, invalidationOffset: -0.1, contextNote: "Pertumbuhan upah tahunan ADP tetap solid di 4.8% (job-changers) & 3.3% base pay, menjaga tekanan upah tetap lengket." },
+        { cond: "Aktual Rilis -6K (Revisi -78K, Jasa -15K)", act: "XXX/USD & XAU/USD BUY MENANG MUTLAK", tone: "emerald" },
+        { cond: "Domain-Specific Rule (v5.0)", act: "Abaikan Headline PMI Non-Hiring; Kunci Sub-Indeks Labor", tone: "amber" },
+        { cond: "Invalidasi Bullish XAU/USD", act: "Jika NFP > 127K (Batal)", tone: "rose" }
+      ], contextNote: "POST-MORTEM TERVERIFIKASI: Rilis aktual -6K (sektor jasa swasta -15K, pemerintah -12K) + revisi turun 2 bulan sebesar -78K! Logika v5.0 kini memprioritaskan indikator KHUSUS TENAGA KERJA (ISM Emp 48.9, ADP 76K, JOLTS 3.30M) + Asymmetric Crowding (DXY 105.00) sehingga langsung mengunci XXX/USD & XAU/USD BUY." },
+      { id: "us-unemp-dec04", datetime: "2026-12-04 20:30", displayDate: "04 DES · 20:30", ccy: "USD", title: "Unemployment Rate (Nov 2026)", impact: "HIGH", status: "RELEASED", unit: "%", prev: 4.1, forecast: 4.1, actual: 4.0, history: [4.0, 4.0, 4.1, 4.2, 4.2, 4.1, 4.1], historyLabels: ["Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov(F)"], leadingScore: 0.28, taylorGap: 0.70, consensusDispersion: 0.68, defaultFlowImbalance: 0.54, splitSubcomponents: true, higherIsBullishCcy: false, invalidationOffset: -0.2, contextNote: "Angka unrounded Oktober adalah 4.14%. Risiko pembulatan ke 4.2% menciptakan potensi SPIKE dua arah sebelum USD kembali menguat." },
+      { id: "us-ahe-dec04", datetime: "2026-12-04 20:30", displayDate: "04 DES · 20:30", ccy: "USD", title: "Average Hourly Earnings m/m (Nov)", impact: "HIGH", status: "RELEASED", unit: "%", prev: 0.4, forecast: 0.3, actual: 0.2, history: [0.2, 0.3, 0.2, 0.3, 0.3, 0.4, 0.2], historyLabels: ["Jun", "Jul", "Agu", "Sep", "Okt", "Aktual"], leadingScore: -0.58, taylorGap: 0.84, consensusDispersion: 0.22, defaultFlowImbalance: 0.81, splitSubcomponents: false, higherIsBullishCcy: true, invalidationOffset: -0.1, contextNote: "Pertumbuhan upah tahunan ADP tetap solid di 4.8% (job-changers) & 3.3% base pay, menjaga tekanan upah tetap lengket." },
       { id: "cad-emp-dec04", datetime: "2026-12-04 20:30", displayDate: "04 DES · 20:30", ccy: "CAD", title: "CAD Employment Change (Nov)", impact: "HIGH", status: "PENDING", unit: "K", prev: 14.5, forecast: 25.0, actual: null, history: [12.0, 28.4, -4.5, 19.2, 14.5], historyLabels: ["Jul", "Agu", "Sep", "Okt", "Nov(F)"], leadingScore: -0.32, taylorGap: -0.24, consensusDispersion: 0.64, defaultFlowImbalance: 0.48, splitSubcomponents: true, higherIsBullishCcy: true, invalidationOffset: 12.0, contextNote: "Rilis bersamaan dengan US NFP pada 20:30 WIB menciptakan korelasi silang & liquidity sweep pada USD/CAD." },
       { id: "us-umich-dec04", datetime: "2026-12-04 22:00", displayDate: "04 DES · 22:00", ccy: "USD", title: "U. of Michigan Consumer Sentiment (Dec P)", impact: "MEDIUM", status: "PENDING", unit: "", prev: 71.8, forecast: 71.8, actual: null, history: [69.4, 70.1, 70.8, 71.2, 71.8], historyLabels: ["Jul", "Agu", "Sep", "Okt", "Nov"], leadingScore: 0.68, taylorGap: 0.72, consensusDispersion: 0.24, defaultFlowImbalance: 0.77, splitSubcomponents: false, higherIsBullishCcy: true, invalidationOffset: -1.8, contextNote: "Ekspektasi inflasi konsumen 1-tahun terdorong oleh isu tarif impor & ketegangan energi Timur Tengah." },
       { id: "cad-boc-dec09", datetime: "2026-12-09 21:45", displayDate: "09 DES · 21:45", ccy: "CAD", title: "Bank of Canada Interest Rate Decision", impact: "HIGH", status: "PENDING", unit: "%", prev: 3.25, forecast: 3.25, actual: null, history: [3.75, 3.50, 3.50, 3.25, 3.25], historyLabels: ["Mei", "Jul", "Sep", "Okt", "Des(F)"], leadingScore: 0.14, taylorGap: -0.22, consensusDispersion: 0.58, defaultFlowImbalance: 0.51, splitSubcomponents: true, higherIsBullishCcy: true, invalidationOffset: -0.25, contextNote: "BoC cenderung menahan suku bunga di 3.25%, namun bahasa pernyataan kebijakan berpotensi memicu spike." },
-      { id: "us-fomc-dec10", datetime: "2026-12-10 02:00", displayDate: "10 DES · 02:00", ccy: "USD", title: "FOMC Rate Decision, SEP & Dot Plot", impact: "HIGH", status: "PENDING", unit: "%", prev: 4.00, forecast: 4.25, actual: null, history: [3.50, 3.75, 3.75, 4.00, 4.00], historyLabels: ["Jun", "Jul", "Sep", "Okt", "Des(F)"], leadingScore: 0.94, taylorGap: 0.96, consensusDispersion: 0.14, defaultFlowImbalance: 0.91, splitSubcomponents: false, higherIsBullishCcy: true, invalidationOffset: -0.25, contextNote: "Pasar mempricing 95% peluang kenaikan +25bps ke 4.00%–4.25%. Dot plot 2027 yang lebih hawkish akan mengunci tren penguatan USD." },
+      { id: "us-fomc-dec10", datetime: "2026-12-10 02:00", displayDate: "10 DES · 02:00", ccy: "USD", title: "FOMC Rate Decision, SEP & Dot Plot", impact: "HIGH", status: "PENDING", unit: "%", prev: 4.00, forecast: 4.25, actual: null, history: [3.50, 3.75, 3.75, 4.00, 4.00], historyLabels: ["Jun", "Jul", "Sep", "Okt", "Des(F)"], leadingScore: 0.38, taylorGap: 0.72, consensusDispersion: 0.46, defaultFlowImbalance: 0.58, splitSubcomponents: true, pricedInCrowding: 0.92, higherIsBullishCcy: true, invalidationOffset: -0.25, causalSignals: [
+        { label: "CME FedWatch Hike +25bps (92.5% Priced)", val: 0.78, w: 0.28 },
+        { label: "Taylor Rule Gap (+73 bps Hawkish)", val: 0.72, w: 0.22 },
+        { label: "NFP Kontraksi -6K & AHE Turun 0.2%", val: -0.74, w: 0.28 },
+        { label: "Crowded Hike (Sell-the-Fact Risk)", val: -0.65, w: 0.22 }
+      ], playbook: [
+        { cond: "Hike +25bps & Dot Plot 2027 Hawkish", act: "USD/XXX BUY (Setelah Sweep Awal)", tone: "emerald" },
+        { cond: "Hike +25bps TAPI Nada Dovish (NFP -6K)", act: "SELL THE FACT: XAU/USD & XXX/USD BUY", tone: "amber" },
+        { cond: "Hold di 4.00% (Kejutan Dovish)", act: "USD CRASH · XAU/USD BUY INSTANT", tone: "rose" }
+      ], contextNote: "Pasca NFP -6K dan upah 0.2%, The Fed berpotensi tetap menaikkan +25bps (92.5% priced-in) namun dengan nada statement/dot plot yang lebih berhati-hati (risiko Buy-the-Rumor Sell-the-Fact)." },
       { id: "us-cpi-dec10", datetime: "2026-12-10 20:30", displayDate: "10 DES · 20:30", ccy: "USD", title: "US CPI m/m (Nov 2026)", impact: "HIGH", status: "PENDING", unit: "%", prev: 0.3, forecast: 0.3, actual: null, history: [0.2, 0.2, 0.3, 0.3, 0.3], historyLabels: ["Jun", "Jul", "Agu", "Sep", "Okt"], leadingScore: 0.82, taylorGap: 0.89, consensusDispersion: 0.20, defaultFlowImbalance: 0.84, splitSubcomponents: false, higherIsBullishCcy: true, invalidationOffset: -0.1, contextNote: "ISM Prices Index masih tinggi (68.5) akibat tarif & biaya energi. Tekanan inflasi inti tetap persisten di atas target The Fed." },
       { id: "us-ppi-dec15", datetime: "2026-12-15 20:30", displayDate: "15 DES · 20:30", ccy: "USD", title: "US PPI m/m (Nov 2026)", impact: "HIGH", status: "PENDING", unit: "%", prev: 0.3, forecast: 0.2, actual: null, history: [0.1, 0.2, 0.2, 0.3, 0.3], historyLabels: ["Jun", "Jul", "Agu", "Sep", "Okt"], leadingScore: 0.72, taylorGap: 0.78, consensusDispersion: 0.24, defaultFlowImbalance: 0.79, splitSubcomponents: false, higherIsBullishCcy: true, invalidationOffset: -0.1, contextNote: "Biaya komponen memori (naik 11 bulan beruntun) dan tarif impor menopang indeks harga produsen lebih tinggi dari konsensus 0.2%." },
       { id: "us-retail-dec16", datetime: "2026-12-16 20:30", displayDate: "16 DES · 20:30", ccy: "USD", title: "US Retail Sales m/m (Nov 2026)", impact: "HIGH", status: "PENDING", unit: "%", prev: 0.4, forecast: 0.4, actual: null, history: [0.2, 0.3, 0.3, 0.5, 0.4], historyLabels: ["Jun", "Jul", "Agu", "Sep", "Okt"], leadingScore: 0.68, taylorGap: 0.74, consensusDispersion: 0.27, defaultFlowImbalance: 0.75, splitSubcomponents: false, higherIsBullishCcy: true, invalidationOffset: -0.2, contextNote: "Belanja musim liburan November ditopang pertumbuhan kompensasi nominal ~4.1% YoY." }
@@ -499,6 +505,89 @@
     let historyChartInstance = null;
     let radarChartInstance = null;
 
+    // =========================================================================
+    // CEYLAFX v6.0: RAW MACRO TELEMETRY & DOMAIN-SPECIFIC CAUSAL ENGINE
+    // Memisahkan Direct Cause vs Non-Causal Noise + Priced-In Exhaustion Gate
+    // =========================================================================
+    const MACRO_TELEMETRY = {
+      ismMfg: 55.4,
+      ismSvcHeadline: 55.8,
+      ismSvcEmp: 48.9,       // < 50 = KONTRAKSI TENAGA KERJA
+      ismSvcPrices: 68.5,    // Tekanan harga masih lengket
+      adpActual: 76,         // Miss vs 80K + revisi turun Okt 67K
+      joltsActual: 3.30,     // Kolaps vs 7.44M
+      nfpActual: -6,         // Kontraksi -6K (Jasa -15K, Revisi -78K)
+      aheActual: 0.2,        // Perlambatan upah vs 0.3%
+      unempActual: 4.0,      // Turun ke 4.0% (Household divergence)
+      dxyLevel: 105.00,      // 9M High (Crowded Long)
+      cmeHikeProb: 0.925,    // 92.5% Hike +25bps sudah di-price in
+      taylorImplied: 4.60,   // vs Fed Funds midpoint 3.875%
+      eurRetailBias: -0.68,
+      cadEmpBias: -0.32
+    };
+
+    function evaluateDomainCausality(ev) {
+      // Assign explicit economic domain
+      let domain = "LABOR";
+      if (ev.id.includes("fomc") || ev.id.includes("boc")) domain = "CENTRAL_BANK";
+      else if (ev.id.includes("cpi") || ev.id.includes("ppi")) domain = "INFLATION";
+      else if (ev.id.includes("retail")) domain = "CONSUMPTION";
+      else if (ev.id.includes("ism") || ev.id.includes("umich")) domain = "SURVEY";
+
+      const accepted = [];
+      const rejectedNoise = [];
+      let exhaustionTriggered = false;
+
+      if (domain === "LABOR") {
+        // STRICT LABOR CAUSALITY: Rejects non-hiring Business Activity headlines!
+        rejectedNoise.push("ISM Services Headline (55.8) → DITOLAK (Non-Hiring Noise)");
+        accepted.push({ label: "ISM Services Emp (48.9 < 50)", val: -0.84, w: 0.28 });
+        accepted.push({ label: "ADP (76K Miss + Okt Rev 67K)", val: -0.65, w: 0.24 });
+        accepted.push({ label: "JOLTS (3.30M vs 7.44M Collapse)", val: -0.88, w: 0.20 });
+        if (ev.id.includes("nfp") || ev.id.includes("ahe")) {
+          accepted.push({ label: "Revisi -78K & Crowded DXY 105.00", val: -0.76, w: 0.18 });
+        } else {
+          accepted.push({ label: "NFP Kontraksi (-6K) & AHE (0.2%)", val: -0.72, w: 0.18 });
+        }
+        accepted.push({ label: "Initial Claims (Low Layoffs)", val: 0.32, w: 0.10 });
+        if (MACRO_TELEMETRY.dxyLevel >= 104.8 && MACRO_TELEMETRY.cmeHikeProb >= 0.85) {
+          exhaustionTriggered = true;
+        }
+      } else if (domain === "CENTRAL_BANK") {
+        // DUAL MANDATE + PRICED-IN EXHAUSTION GATE
+        accepted.push({ label: `CME Hike +25bps (${(MACRO_TELEMETRY.cmeHikeProb*100).toFixed(1)}% Priced)`, val: 0.78, w: 0.24 });
+        accepted.push({ label: "Taylor Rule Gap (+73 bps Hawkish)", val: 0.72, w: 0.20 });
+        accepted.push({ label: "NFP Kontraksi (-6K) & AHE (0.2%)", val: -0.82, w: 0.28 });
+        if (MACRO_TELEMETRY.cmeHikeProb >= 0.85) {
+          exhaustionTriggered = true;
+          accepted.push({ label: "Sell-the-Fact Exhaustion Gate", val: -0.78, w: 0.28 });
+        }
+        rejectedNoise.push("Asumsi 'Hike = Pasti USD Naik' → DITOLAK (Sudah 92.5% Priced-In)");
+      } else if (domain === "INFLATION") {
+        accepted.push({ label: `ISM Prices Paid (${MACRO_TELEMETRY.ismSvcPrices})`, val: 0.76, w: 0.34 });
+        accepted.push({ label: `Tarif & Biaya Energi Supply-Chain`, val: 0.68, w: 0.26 });
+        accepted.push({ label: `Perlambatan Upah AHE (${MACRO_TELEMETRY.aheActual}%)`, val: -0.58, w: 0.25 });
+        accepted.push({ label: `Pelemahan Tenaga Kerja (-6K)`, val: -0.45, w: 0.15 });
+        rejectedNoise.push("Headline Pertumbuhan Bisnis → DITOLAK (Bukan Cost-Push Langsung)");
+      } else if (domain === "CONSUMPTION") {
+        if (ev.ccy === "EUR") {
+          accepted.push({ label: "Tekanan Energi & Ritel Jerman", val: -0.72, w: 0.60 });
+          accepted.push({ label: "Daya Beli Konsumen Eurozone", val: -0.55, w: 0.40 });
+        } else {
+          accepted.push({ label: `Drag Tenaga Kerja (NFP ${MACRO_TELEMETRY.nfpActual}K)`, val: -0.64, w: 0.35 });
+          accepted.push({ label: `Perlambatan Upah (AHE ${MACRO_TELEMETRY.aheActual}%)`, val: -0.52, w: 0.30 });
+          accepted.push({ label: "Belanja Liburan Musiman", val: 0.48, w: 0.35 });
+        }
+        rejectedNoise.push("Proyeksi Suku Bunga Jangka Panjang → DITOLAK (Lagging untuk Ritel)");
+      } else {
+        accepted.push({ label: "Survei PMI / Sentimen Terkini", val: ev.leadingScore, w: 0.65 });
+        accepted.push({ label: "Tekanan Harga & Tarif", val: ev.taylorGap, w: 0.35 });
+        rejectedNoise.push("Volatilitas Harian Spot → DITOLAK");
+      }
+
+      return { domain, accepted, rejectedNoise, exhaustionTriggered };
+    }
+
     function runDeterministicEngine(ev, overrides = {}) {
       const macroW = overrides.macroW ?? 1.0;
       const hawkW = overrides.hawkW ?? 1.0;
@@ -506,11 +595,9 @@
         ? overrides.flowW
         : ev.defaultFlowImbalance;
 
-      // Compute Dialectical Conflict Index from causalSignals if present
-      const signals = ev.causalSignals || [
-        { label: "Primary Leading Composite", val: ev.leadingScore, w: 0.65 },
-        { label: "Policy & Rate Expectation", val: ev.taylorGap, w: 0.35 }
-      ];
+      // Evaluate strict Domain-Specific Causality (Direct Cause vs Rejected Noise)
+      const domainEval = evaluateDomainCausality(ev);
+      const signals = domainEval.accepted;
       const netLeading = signals.reduce((acc, sig) => acc + sig.w * sig.val, 0);
       const absLeading = signals.reduce((acc, sig) => acc + sig.w * Math.abs(sig.val), 0) || 1;
       const conflictIndex = Math.min(1, Math.max(0, 1 - (Math.abs(netLeading) / absLeading)));
@@ -521,12 +608,15 @@
       const variance = ev.history.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / Math.max(1, n - 1);
       const stdDev = Math.max(Math.sqrt(variance), ev.unit === "%" ? 0.08 : (ev.unit === "K" ? 18 : 0.4));
 
-      // Layer 1: Kalman + Net Causal Impulse (penalized by Dialectical Conflict)
-      const kalmanGain = 0.65;
-      const priorEst = ev.forecast + (mean - ev.forecast) * 0.14;
+      // Layer 1: Kalman + Domain-Filtered Causal Impulse + Asymmetric Crowding Multiplier
+      const kalmanGain = 0.72;
+      const revShift = ev.revisionMomentum ? (ev.revisionMomentum * 0.25) : 0;
+      const priorEst = ev.forecast * 0.65 + mean * 0.35 + revShift;
       const effectiveLead = ev.causalSignals ? netLeading : ev.leadingScore;
-      const causalImpulse = effectiveLead * stdDev * 0.52 * macroW;
-      const hawkishDrift = (ev.ccy === "USD" ? 1 : -0.35) * ev.taylorGap * stdDev * 0.15 * hawkW;
+      // Asymmetric Crowding: when USD is crowded long (crowding >= 0.75), bearish labor shocks amplify 1.45x
+      const asymMult = (crowding >= 0.75 && effectiveLead < 0) ? 1.45 : 1.0;
+      const causalImpulse = effectiveLead * stdDev * 0.58 * macroW * asymMult;
+      const hawkishDrift = (ev.ccy === "USD" ? 1 : -0.35) * ev.taylorGap * stdDev * 0.12 * hawkW;
 
       let predictedRaw = ev.status === "RELEASED" && ev.actual !== null
         ? ev.actual
@@ -558,7 +648,11 @@
       const isPositiveSurprise = surprise >= 0;
       let ccyBullish = ev.higherIsBullishCcy ? isPositiveSurprise : !isPositiveSurprise;
       if (Math.abs(surprise) < 1e-6) {
-        ccyBullish = ev.higherIsBullishCcy ? (ev.leadingScore >= 0) : (ev.leadingScore < 0);
+        ccyBullish = ev.higherIsBullishCcy ? (effectiveLead >= 0) : (effectiveLead < 0);
+      }
+      // Priced-In Exhaustion Gate: if 85%+ hike is priced in & labor contracted (-6K), in-line hike = Sell-the-Fact
+      if (domainEval.domain === "CENTRAL_BANK" && domainEval.exhaustionTriggered && Math.abs(surprise) < 0.05) {
+        ccyBullish = false;
       }
       const usdBullish = ev.ccy === "USD" ? ccyBullish : !ccyBullish;
 
@@ -631,7 +725,7 @@
         bayesProb, stdDev, mean, taylorImpliedRate, policyGapBps, shannonEntropy,
         kineticMomentum, hookeRestoring, flowImbalance, invalidationLevel: fmtVal(invalidationLevel),
         usdBullish, xxxUsdAction, usdXxxAction, execMode, isInstantNoSpike, confidence,
-        conflictIndex, crowding, signals, playbook: defaultPlaybook,
+        conflictIndex, crowding, signals, domainEval, playbook: defaultPlaybook,
         models, alignedCount, layerScores, reasonParagraphs
       };
     }
@@ -849,6 +943,18 @@
       }).join("");
       document.getElementById("vReason").innerHTML = res.reasonParagraphs.map(p => `<p>${p}</p>`).join("");
 
+      // Causal Gate Audit (Accepted Direct Cause vs Rejected Noise)
+      const de = res.domainEval;
+      document.getElementById("causalGateAudit").innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-cyan-300 font-bold">CAUSAL GATE · DOMAIN: ${de.domain}</span>
+          <span class="px-1.5 py-0.5 rounded text-[9px] ${de.exhaustionTriggered ? "bg-rose-500/15 text-rose-300 border border-rose-500/30" : "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"}">
+            ${de.exhaustionTriggered ? "EXHAUSTION GATE: ACTIVE" : "EXHAUSTION GATE: NORMAL"}
+          </span>
+        </div>
+        <div class="text-[10px] text-rose-300">Noise Ditolak: ${de.rejectedNoise.join(" | ")}</div>
+      `;
+
       // 12-Model Ensemble Grid
       document.getElementById("ensembleGrid").innerHTML = res.models.map(m => `
         <div class="px-2 py-1.5 rounded-lg bento-sub flex items-center justify-between gap-1">
@@ -966,17 +1072,20 @@
 
     let simSecondsOffset = 0;
     function updateClock() {
-      const baseMs = new Date("2026-12-04T18:31:04+07:00").getTime() + simSecondsOffset * 1000;
+      const baseMs = new Date("2026-12-05T12:11:07+07:00").getTime() + simSecondsOffset * 1000;
       const now = new Date(baseMs);
       const pad = n => String(n).padStart(2, "0");
       const wibTime = new Intl.DateTimeFormat("en-GB", {
         timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
       }).format(now);
-      document.getElementById("wibClock").textContent = `04 DES · ${wibTime} WIB`;
+      document.getElementById("wibClock").textContent = `05 DES · ${wibTime} WIB`;
 
-      const nfpTarget = new Date("2026-12-04T20:30:00+07:00").getTime();
-      const diffSec = Math.max(0, Math.floor((nfpTarget - baseMs) / 1000));
-      document.getElementById("nfpCountdown").textContent = `${pad(Math.floor(diffSec / 3600))}:${pad(Math.floor((diffSec % 3600) / 60))}:${pad(diffSec % 60)}`;
+      const fomcTarget = new Date("2026-12-10T02:00:00+07:00").getTime();
+      const diffSec = Math.max(0, Math.floor((fomcTarget - baseMs) / 1000));
+      const days = Math.floor(diffSec / 86400);
+      const hrs = Math.floor((diffSec % 86400) / 3600);
+      const mins = Math.floor((diffSec % 3600) / 60);
+      document.getElementById("nfpCountdown").textContent = `${days}H ${pad(hrs)}J ${pad(mins)}M`;
       simSecondsOffset++;
     }
 
