@@ -264,8 +264,8 @@
             </div>
           </div>
 
-          <!-- Execution Mode Card -->
-          <div id="execModeBox" class="p-3.5 rounded-xl bento-sub flex items-center justify-between gap-3">
+          <!-- Execution Mode Card + 2-Stage Sequence -->
+          <div id="execModeBox" class="p-3.5 rounded-xl bento-sub space-y-2.5">
             <div>
               <div class="flex items-center gap-2">
                 <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Eksekusi Rilis</span>
@@ -273,6 +273,16 @@
               </div>
               <div id="execModeBadge" class="text-sm sm:text-base font-mono font-bold text-emerald-400 mt-0.5">--</div>
               <p id="execModeSub" class="text-[11px] text-slate-400 mt-0.5 leading-snug">--</p>
+            </div>
+            <div id="twoStageBox" class="hidden grid grid-cols-2 gap-2 pt-2 border-t border-white/[0.06] font-mono text-[10px]">
+              <div class="p-2 rounded-lg bg-amber-500/[0.08] border border-amber-500/25">
+                <span class="text-amber-300 block font-bold">TAHAP 1 (SPIKE SESAAT)</span>
+                <span id="stage1Text" class="text-slate-200 mt-0.5 block">--</span>
+              </div>
+              <div class="p-2 rounded-lg bg-cyan-500/[0.08] border border-cyan-500/25">
+                <span class="text-cyan-300 block font-bold">TAHAP 2 (TREN UTAMA)</span>
+                <span id="stage2Text" class="text-slate-200 mt-0.5 block">--</span>
+              </div>
             </div>
           </div>
 
@@ -498,7 +508,7 @@
       { id: "us-retail-dec16", datetime: "2026-12-16 20:30", displayDate: "16 DES · 20:30", ccy: "USD", title: "US Retail Sales m/m (Nov 2026)", impact: "HIGH", status: "PENDING", unit: "%", prev: 0.4, forecast: 0.4, actual: null, history: [0.2, 0.3, 0.3, 0.5, 0.4], historyLabels: ["Jun", "Jul", "Agu", "Sep", "Okt"], leadingScore: 0.68, taylorGap: 0.74, consensusDispersion: 0.27, defaultFlowImbalance: 0.75, splitSubcomponents: false, higherIsBullishCcy: true, invalidationOffset: -0.2, contextNote: "Belanja musim liburan November ditopang pertumbuhan kompensasi nominal ~4.1% YoY." }
     ];
 
-    let selectedEventId = "us-nfp-dec04";
+    let selectedEventId = "us-fomc-dec10";
     let analyzedMap = {};
     let filters = { ccy: "ALL", impact: "ALL", status: "ALL", query: "" };
     let simOverrides = { macroW: 1.0, hawkW: 1.0, flowW: null };
@@ -554,15 +564,19 @@
           exhaustionTriggered = true;
         }
       } else if (domain === "CENTRAL_BANK") {
-        // DUAL MANDATE + PRICED-IN EXHAUSTION GATE
-        accepted.push({ label: `CME Hike +25bps (${(MACRO_TELEMETRY.cmeHikeProb*100).toFixed(1)}% Priced)`, val: 0.78, w: 0.24 });
-        accepted.push({ label: "Taylor Rule Gap (+73 bps Hawkish)", val: 0.72, w: 0.20 });
-        accepted.push({ label: "NFP Kontraksi (-6K) & AHE (0.2%)", val: -0.82, w: 0.28 });
-        if (MACRO_TELEMETRY.cmeHikeProb >= 0.85) {
-          exhaustionTriggered = true;
-          accepted.push({ label: "Sell-the-Fact Exhaustion Gate", val: -0.78, w: 0.28 });
+        // 2-STAGE CENTRAL BANK LOGIC: Inflation & Unemployment 4.0% drive Dot Plot (Stage 2), while NFP -6K drives Stage 1 Spike!
+        if (ev.ccy === "USD") {
+          accepted.push({ label: `CME FedWatch Hike +25bps (${(MACRO_TELEMETRY.cmeHikeProb*100).toFixed(1)}%)`, val: 0.82, w: 0.26 });
+          accepted.push({ label: `ISM Prices (${MACRO_TELEMETRY.ismSvcPrices}) & Taylor +73bps`, val: 0.84, w: 0.26 });
+          accepted.push({ label: `Unemp Turun 4.0% & Services 55.8`, val: 0.68, w: 0.20 });
+          accepted.push({ label: `NFP -6K & AHE 0.2% (Pemicu Spike Tahap 1)`, val: -0.62, w: 0.28 });
+          exhaustionTriggered = true; // Triggers 2-Stage Liquidity Sweep rather than blind 1-way
+          rejectedNoise.push("Asumsi 'NFP -6K = Fed Pasti Dovish' → DITOLAK (CPI Nov belum rilis & Unemp 4.0%)");
+        } else {
+          accepted.push({ label: "BoC Hold 3.25% & Statement Netral", val: 0.18, w: 0.55 });
+          accepted.push({ label: "Spread Yield vs USD", val: -0.35, w: 0.45 });
+          rejectedNoise.push("Rumors Pemangkasan Darurat → DITOLAK");
         }
-        rejectedNoise.push("Asumsi 'Hike = Pasti USD Naik' → DITOLAK (Sudah 92.5% Priced-In)");
       } else if (domain === "INFLATION") {
         accepted.push({ label: `ISM Prices Paid (${MACRO_TELEMETRY.ismSvcPrices})`, val: 0.76, w: 0.34 });
         accepted.push({ label: `Tarif & Biaya Energi Supply-Chain`, val: 0.68, w: 0.26 });
@@ -650,9 +664,9 @@
       if (Math.abs(surprise) < 1e-6) {
         ccyBullish = ev.higherIsBullishCcy ? (effectiveLead >= 0) : (effectiveLead < 0);
       }
-      // Priced-In Exhaustion Gate: if 85%+ hike is priced in & labor contracted (-6K), in-line hike = Sell-the-Fact
-      if (domainEval.domain === "CENTRAL_BANK" && domainEval.exhaustionTriggered && Math.abs(surprise) < 0.05) {
-        ccyBullish = false;
+      // Central Bank 2-Stage Check: if inflation/Taylor dominates (effectiveLead > 0), Stage 2 stays USD Bullish despite Stage 1 Spike!
+      if (domainEval.domain === "CENTRAL_BANK" && ev.ccy === "USD") {
+        ccyBullish = effectiveLead >= 0;
       }
       const usdBullish = ev.ccy === "USD" ? ccyBullish : !ccyBullish;
 
@@ -694,7 +708,17 @@
         { cond: `Tembus ${fmtVal(invalidationLevel)}`, act: "INVALIDASI POPPER · Balikkan Bias", tone: "rose" }
       ];
 
-      const execMode = isInstantNoSpike ? "INSTANT NO SPIKE" : "SPIKE / LIQUIDITY SWEEP";
+      const isTwoStage = !isInstantNoSpike && (domainEval.domain === "CENTRAL_BANK" || ev.splitSubcomponents);
+      const stage1Dir = usdBullish
+        ? "XAU/USD & XXX/USD SPIKE ATAS (±15-25 pips)"
+        : "XAU/USD & XXX/USD SPIKE BAWAH (±15-25 pips)";
+      const stage2Dir = usdBullish
+        ? "SELL XAU/USD & XXX/USD · BUY USD/XXX"
+        : "BUY XAU/USD & XXX/USD · SELL USD/XXX";
+
+      const execMode = isInstantNoSpike
+        ? "INSTANT NO SPIKE"
+        : (isTwoStage ? `2-STAGE: ${usdBullish ? "SPIKE ATAS → SELL" : "SPIKE BAWAH → BUY"}` : "SPIKE / LIQUIDITY SWEEP");
       const xxxUsdAction = usdBullish ? "SELL" : "BUY";
       const usdXxxAction = usdBullish ? "BUY" : "SELL";
 
@@ -709,22 +733,26 @@
       ];
 
       const fmtVal = (v) => `${v}${ev.unit}`;
+      const bullList = domainEval.accepted.filter(x => x.val >= 0).map(x => x.label).join(", ") || "Tidak ada pendorong positif dominan";
+      const bearList = domainEval.accepted.filter(x => x.val < 0).map(x => x.label).join(", ") || "Tidak ada tekanan negatif dominan";
       const reasonParagraphs = [
-        `<strong>1. Kausalitas 12-Model Ensemble (${alignedCount}/12 Sepakat):</strong> Proyeksi aktual terkunci di <strong class="text-cyan-300">${fmtVal(predictedVal)}</strong> (vs Proyeksi ${fmtVal(ev.forecast)}, Prev ${fmtVal(ev.prev)}, Z-Score <span class="text-white">${zScore >= 0 ? "+" : ""}${zScore.toFixed(2)}σ</span>, Bayesian P(Beat) <strong>${(bayesProb * 100).toFixed(1)}%</strong>). ${ev.contextNote}`,
-        `<strong>2. Teori Ekonomi & Kebijakan Moneter:</strong> Taylor Rule menuntut Fed Funds di <strong>${taylorImpliedRate.toFixed(2)}%</strong> (+${policyGapBps} bps di atas midpoint 3.875%), terkonfirmasi oleh probabilitas 95% kenaikan +25 bps pada FOMC 9 Des.`,
-        `<strong>3. Ekonofisika & Struktur Orderflow:</strong> Entropi Shannon <strong>${shannonEntropy.toFixed(3)} bit</strong>, Momentum Kinetik <strong>${kineticMomentum}</strong>, Orderflow Imbalance <strong>${(flowImbalance * 100).toFixed(0)}%</strong>. ${
-          isInstantNoSpike
-            ? `Dispersi konsensus sangat sempit dan orderflow institusional searah sehingga pergerakan diproyeksikan <strong class="text-emerald-400">INSTANT NO SPIKE</strong> menuju likuiditas target (DXY >105.35, EUR/USD <1.0788, XAU/USD <3,625).`
-            : `Terdapat divergensi sub-komponen sehingga HFT berpotensi memicu <strong class="text-amber-400">SPIKE / LIQUIDITY SWEEP</strong> ±15-25 pips sebelum tren utama berjalan.`
+        `<strong>Ringkasan Eksekusi (Bahasa Sederhana):</strong> ${
+          isTwoStage
+            ? `Pasar diprediksi bergerak <strong>dua tahap</strong>. Pada detik awal rilis, harga berpotensi memicu <strong class="text-amber-300">${stage1Dir}</strong> untuk menyapu stop-loss jangka pendek, lalu berbalik mengikuti tren utama <strong class="text-cyan-300">${stage2Dir}</strong>.`
+            : (isInstantNoSpike
+                ? `Data pendukung bergerak satu arah tanpa konflik besar, sehingga harga berpeluang meluncur langsung (<strong class="text-emerald-400">INSTANT NO SPIKE</strong>) menuju <strong class="text-cyan-300">${stage2Dir}</strong>.`
+                : `Ada tarik-menarik data sehingga rawan terjadi <strong class="text-amber-300">SPIKE dua arah</strong> di awal rilis sebelum tren terbentuk.`)
         }`,
-        `<strong>4. Batas Falsifikasi Popper:</strong> Skenario ini <strong>batal total</strong> apabila rilis aktual menembus <strong class="text-rose-300">${fmtVal(invalidationLevel)}</strong>.`
+        `<strong>Data Pendukung Nyata:</strong> Proyeksi angka aktual berada di <strong class="text-cyan-300">${fmtVal(predictedVal)}</strong> (Proyeksi pasar: ${fmtVal(ev.forecast)}, Sebelumnya: ${fmtVal(ev.prev)}).<br/>• <em>Pendukung USD Kuat:</em> ${bullList}.<br/>• <em>Penekan USD / Pendukung Gold:</em> ${bearList}.<br/>• <em>Filter Logika:</em> ${domainEval.rejectedNoise.join("; ")}.`,
+        `<strong>Kenapa Bisa Begitu?</strong> ${ev.contextNote} (Taylor Rule ideal: <strong>${taylorImpliedRate.toFixed(2)}%</strong> vs suku bunga saat ini 3.875%; Entropi ketakpastian: <strong>${shannonEntropy.toFixed(2)} bit</strong>).`,
+        `<strong>Batas Batal (Invalidasi):</strong> Analisa ini otomatis <strong>batal</strong> jika angka aktual yang keluar menembus <strong class="text-rose-300">${fmtVal(invalidationLevel)}</strong>.`
       ];
 
       return {
         eventId: ev.id, predictedVal, formattedPred: fmtVal(predictedVal), surprise, zScore,
         bayesProb, stdDev, mean, taylorImpliedRate, policyGapBps, shannonEntropy,
         kineticMomentum, hookeRestoring, flowImbalance, invalidationLevel: fmtVal(invalidationLevel),
-        usdBullish, xxxUsdAction, usdXxxAction, execMode, isInstantNoSpike, confidence,
+        usdBullish, xxxUsdAction, usdXxxAction, execMode, isInstantNoSpike, isTwoStage, stage1Dir, stage2Dir, confidence,
         conflictIndex, crowding, signals, domainEval, playbook: defaultPlaybook,
         models, alignedCount, layerScores, reasonParagraphs
       };
@@ -879,9 +907,17 @@
         execSub.textContent = `${res.alignedCount}/12 model sepakat · Entropy ${res.shannonEntropy.toFixed(3)} bit · Orderflow ${(res.flowImbalance * 100).toFixed(0)}% searah.`;
       } else {
         execBadge.className = "text-sm sm:text-base font-mono font-bold text-amber-300 mt-0.5";
-        execPill.textContent = "SWEEP RISK";
+        execPill.textContent = res.isTwoStage ? "2-STAGE SEQUENCE" : "SWEEP RISK";
         execPill.className = "px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30";
-        execSub.textContent = `${res.alignedCount}/12 model sepakat · Konflik sub-komponen memicu sweep ±15-25 pips sebelum tren.`;
+        execSub.textContent = `${res.alignedCount}/12 model sepakat · Waspadai sweep awal sebelum tren utama berjalan.`;
+      }
+      const twoBox = document.getElementById("twoStageBox");
+      if (res.isTwoStage) {
+        twoBox.classList.remove("hidden");
+        document.getElementById("stage1Text").textContent = res.stage1Dir;
+        document.getElementById("stage2Text").textContent = res.stage2Dir;
+      } else {
+        twoBox.classList.add("hidden");
       }
 
       const sigXxx = document.getElementById("sigXxxUsd");
